@@ -12,6 +12,8 @@
   --text-soft: rgb(255 255 255 / 0.62);
   --accent: #0a84ff;
 
+  // Use only as `backdrop-filter`. The build adds the -webkit- twin for Safari, and
+  // writing both by hand makes the minifier drop the one Chrome needs.
   --blur: blur(28px) saturate(1.7);
   --lift: 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.28), inset 0 0.5px 0 rgb(255 255 255 / 0.16);
   --pop: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 18px 48px rgb(0 0 0 / 0.42), inset 0 0.5px 0 rgb(255 255 255 / 0.18);
@@ -69,7 +71,6 @@ kbd {
 .panel {
   background: var(--panel);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   border-radius: 13px;
   box-shadow: var(--lift);
 }
@@ -480,7 +481,6 @@ kbd {
   border-radius: 13px;
   background: var(--menu);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--pop);
   animation: pop 0.14s ease-out;
 
@@ -1019,7 +1019,6 @@ kbd {
   outline: none;
   background: var(--menu);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--pop);
 
   hr {
@@ -1085,7 +1084,6 @@ kbd {
   border-radius: 18px;
   background: var(--menu);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--pop);
   animation: pop 0.16s ease-out;
 
@@ -1165,7 +1163,6 @@ kbd {
   border-radius: 18px;
   background: var(--menu);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--pop);
   font-weight: 500;
   text-align: center;
