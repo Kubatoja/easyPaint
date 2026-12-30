@@ -21,6 +21,8 @@ The built version can be installed as an app: in Chrome with the install icon in
 - The last canvas is saved in IndexedDB, so reloading the page loses nothing.
 - The desk behind the canvas picks up a blurred tint of its colors (`src/lib/ambient.ts`).
 
+Saving opens the system "Save as" window in Chrome and Edge. Safari and Firefox do not offer it to web pages, so there the app asks for a name and downloads the file.
+
 Press `?` in the app for the list of shortcuts.
 
 ## Code

@@ -47,6 +47,8 @@ export interface Stroke {
   points: Points;
   size: number;
   color: string;
+  /** The sheet as it was when the stroke crossed its edge; the rest is cut off for good. */
+  clip?: Rect;
 }
 
 interface ElementBase extends Rect {

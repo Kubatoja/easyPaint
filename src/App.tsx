@@ -2,6 +2,7 @@ import { useEffect, type MouseEvent } from 'react';
 import { ContextMenu } from './components/ContextMenu';
 import { LayersStrip } from './components/LayersStrip';
 import { OptionsBar } from './components/OptionsBar';
+import { SaveDialog } from './components/SaveDialog';
 import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { SizeRail } from './components/SizeRail';
 import { CanvasSize, ZoomBar } from './components/StatusBar';
@@ -46,6 +47,7 @@ export function App() {
         <Toast />
       </div>
       <ShortcutsSheet />
+      <SaveDialog />
       <ContextMenu />
     </>
   );

@@ -50,7 +50,7 @@ const GROUPS: { title: string; rows: [string, string[]][] }[] = [
       ['Show at 100%', ['mod+1']],
       ['New canvas', ['N']],
       ['Open image', ['mod+O']],
-      ['Save PNG', ['mod+S']],
+      ['Save as…', ['mod+S']],
     ],
   },
 ];

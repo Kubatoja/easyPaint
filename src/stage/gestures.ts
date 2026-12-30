@@ -1,6 +1,6 @@
 import type { PointerEvent } from 'react';
-import { liftArea } from '../lib/area';
-import { createId } from '../lib/assets';
+import { hasPixels, liftArea } from '../lib/area';
+import { createCanvas, createId, get2d } from '../lib/assets';
 import {
   clamp,
   isLine,
@@ -9,6 +9,7 @@ import {
   rectContains,
   rectFromPoints,
   rectGap,
+  rectInside,
   rectsIntersect,
   intersectRects,
   resizeRect,
@@ -18,7 +19,7 @@ import {
   unionRects,
 } from '../lib/geometry';
 import { isMac } from '../lib/platform';
-import { hitElement, hitTest } from '../lib/render';
+import { hitElement, hitTest, paintStroke } from '../lib/render';
 import { patchText } from '../lib/text';
 import {
   applyEraser,
@@ -43,7 +44,7 @@ import {
   updateElements,
 } from '../store/editor';
 import { screenToDoc, setView } from '../store/view';
-import type { DrawingElement, HandleId, PaintElement, Point, Points, Rect, ShapeElement } from '../types';
+import type { HandleId, PaintElement, Point, Points, Rect, ShapeElement, Stroke } from '../types';
 
 /** One press-drag-release interaction. Only one can be active at a time. */
 interface Gesture {
@@ -162,7 +163,7 @@ function startTool(p: Point, e: PointerEvent): Gesture | null {
     case 'text': {
       const el = hitTest(s.doc, p, 0);
       if (el?.type === 'text') editText(el.id);
-      else createText(p);
+      else if (rectContains({ x: 0, y: 0, w: s.doc.w, h: s.doc.h }, p)) createText(p);
       return null;
     }
     case 'fill':
@@ -238,13 +239,35 @@ function drawStroke(start: Point, highlighter: boolean): Gesture {
   };
 }
 
+function translateStroke(stroke: Stroke, dx: number, dy: number): Stroke {
+  const moved = { ...stroke, points: translatePoints(stroke.points, dx, dy) };
+  if (stroke.clip) moved.clip = { ...stroke.clip, x: stroke.clip.x + dx, y: stroke.clip.y + dy };
+  return moved;
+}
+
+function leavesInk(stroke: Stroke, bounds: Rect) {
+  const canvas = createCanvas(Math.ceil(bounds.w), Math.ceil(bounds.h));
+  const ctx = get2d(canvas);
+  ctx.translate(-bounds.x, -bounds.y);
+  paintStroke(ctx, stroke);
+  return hasPixels(canvas);
+}
+
 /**
  * Strokes drawn quickly next to each other form one object, so a handwritten
  * word moves as a whole instead of falling apart into letters.
  */
-function addStroke(stroke: DrawingElement['strokes'][number], opacity: number, highlighter: boolean) {
+function addStroke(stroke: Stroke, opacity: number, highlighter: boolean) {
   const { doc } = getState();
-  const bounds = pointsBounds(stroke.points, stroke.size / 2);
+  const sheet = { x: 0, y: 0, w: doc.w, h: doc.h };
+  const inked = pointsBounds(stroke.points, stroke.size / 2);
+  const bounds = intersectRects(inked, sheet);
+  if (!bounds) return;
+  if (!rectInside(inked, sheet, 0)) {
+    stroke = { ...stroke, clip: sheet };
+    // The box can touch the sheet while the line itself only goes around its corner.
+    if (!leavesInk(stroke, bounds)) return;
+  }
   const last = doc.elements[doc.elements.length - 1];
   const now = performance.now();
 
@@ -262,8 +285,8 @@ function addStroke(stroke: DrawingElement['strokes'][number], opacity: number, h
   if (canMerge) {
     const box = unionRects([last, bounds]) as Rect;
     const strokes = [
-      ...last.strokes.map((old) => ({ ...old, points: translatePoints(old.points, last.x - box.x, last.y - box.y) })),
-      { ...stroke, points: translatePoints(stroke.points, -box.x, -box.y) },
+      ...last.strokes.map((old) => translateStroke(old, last.x - box.x, last.y - box.y)),
+      translateStroke(stroke, -box.x, -box.y),
     ];
     updateElements([last.id], (el) => ({ ...el, ...box, refW: box.w, refH: box.h, strokes }) as PaintElement);
   } else {
@@ -276,7 +299,7 @@ function addStroke(stroke: DrawingElement['strokes'][number], opacity: number, h
       ...bounds,
       refW: bounds.w,
       refH: bounds.h,
-      strokes: [{ ...stroke, points: translatePoints(stroke.points, -bounds.x, -bounds.y) }],
+      strokes: [translateStroke(stroke, -bounds.x, -bounds.y)],
     });
     lastStroke.id = id;
   }
@@ -344,6 +367,14 @@ function drawShape(start: Point): Gesture {
       setState({ selection: [id] });
     },
     end() {
+      const { doc } = getState();
+      const shape = doc.elements.find((el) => el.id === id);
+      // A shape drawn entirely next to the sheet would only be an invisible layer.
+      if (shape && !rectsIntersect(shape, { x: 0, y: 0, w: doc.w, h: doc.h })) {
+        rollback();
+        setState({ selection: [] });
+        return;
+      }
       commit();
       if (!created) setState({ selection: [] });
     },

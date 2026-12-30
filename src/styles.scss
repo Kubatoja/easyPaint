@@ -347,8 +347,20 @@ kbd {
     gap: 2px;
   }
 
-  &__file {
+  &__start {
     justify-self: start;
+    display: flex;
+    gap: 10px;
+  }
+
+  // As tall as the panels. The file has a transparent margin around the tile (100 of
+  // its 1024 units on each side), so the picture is larger and pulled back by as much.
+  &__logo {
+    --tile: 44px;
+    width: calc(var(--tile) * 1024 / 824);
+    height: calc(var(--tile) * 1024 / 824);
+    margin: calc(var(--tile) * -100 / 824);
+    flex: none;
   }
 
   &__output {
@@ -462,7 +474,7 @@ kbd {
   }
 }
 
-.toolbar__file .icon-button:first-child .tip {
+.toolbar__start .icon-button:first-child .tip {
   left: 0;
   transform: none;
 }
@@ -1169,6 +1181,29 @@ kbd {
   animation: pop 0.16s ease-out;
 }
 
+.save-dialog {
+  width: min(420px, 100%);
+  gap: 12px;
+  padding: 20px;
+
+  .field input {
+    flex: 1;
+    width: 0;
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+
+  footer {
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 4px;
+  }
+}
+
 /* ---------- Small windows ---------- */
 
 @media (max-width: 1080px) {
@@ -1186,7 +1221,7 @@ kbd {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 970px) {
   .toolbar {
     grid-template-columns: 1fr auto;
 
@@ -1203,6 +1238,7 @@ kbd {
 
 @media (max-width: 560px) {
   .colors > .swatch:not(:first-child),
+  .toolbar__logo,
   .toolbar .divider {
     display: none;
   }

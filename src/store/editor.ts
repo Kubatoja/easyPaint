@@ -56,7 +56,7 @@ export interface EditorState {
   spaceHeld: boolean;
 
   menu: MenuState | null;
-  popover: 'shapes' | 'color' | 'canvasSize' | 'shortcuts' | null;
+  popover: 'shapes' | 'color' | 'canvasSize' | 'shortcuts' | 'saveAs' | null;
   layersOpen: boolean;
   toast: { id: number; text: string } | null;
 }

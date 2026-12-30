@@ -20,7 +20,7 @@ import { copy } from '../lib/clipboard';
 import { PALETTE } from '../lib/color';
 import { formatShortcut } from '../lib/platform';
 import { SHAPES } from '../lib/shapes';
-import { activeColor, clearSelection, newCanvas, openFiles, redo, savePng, setColor, setTool, undo } from '../store/actions';
+import { activeColor, clearSelection, newCanvas, openFiles, redo, saveAs, setColor, setTool, undo } from '../store/actions';
 import { setState, useEditor } from '../store/editor';
 import type { ToolId } from '../types';
 import { ColorPicker } from './ColorPicker';
@@ -48,7 +48,10 @@ function copyEverything() {
 export function Toolbar() {
   return (
     <header className="toolbar">
-      <FileGroup />
+      <div className="toolbar__start">
+        <img className="toolbar__logo" src={`${import.meta.env.BASE_URL}icon-192.png?v=3`} alt="easyPaint" draggable={false} />
+        <FileGroup />
+      </div>
       <div className="panel toolbar__center">
         <ToolGroup />
         <span className="divider" />
@@ -63,14 +66,14 @@ function FileGroup() {
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   return (
-    <div className="panel toolbar__file">
+    <div className="panel">
       <IconButton label="New canvas" shortcut="N" onClick={newCanvas}>
         <FilePlus2 {...ICON} />
       </IconButton>
       <IconButton label="Open image" shortcut="mod+O" onClick={openFiles}>
         <FolderOpen {...ICON} />
       </IconButton>
-      <IconButton label="Save PNG" shortcut="mod+S" onClick={savePng}>
+      <IconButton label="Save as…" shortcut="mod+S" onClick={saveAs}>
         <Download {...ICON} />
       </IconButton>
       <span className="divider" />

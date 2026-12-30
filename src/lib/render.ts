@@ -59,6 +59,20 @@ export function paintStroke(ctx: CanvasRenderingContext2D, stroke: Pick<Stroke, 
   ctx.stroke(strokePath(stroke.points));
 }
 
+function paintClipped(ctx: CanvasRenderingContext2D, stroke: Stroke) {
+  if (!stroke.clip) {
+    paintStroke(ctx, stroke);
+    return;
+  }
+  const { x, y, w, h } = stroke.clip;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  paintStroke(ctx, stroke);
+  ctx.restore();
+}
+
 function resolveFill(el: ShapeElement) {
   if (!el.fill || isLine(el)) return null;
   if (el.fill === 'tint') return el.color + '38';
@@ -116,7 +130,7 @@ function paintElement(ctx: CanvasRenderingContext2D, el: PaintElement) {
       ctx.save();
       ctx.translate(el.x, el.y);
       ctx.scale(el.w / el.refW, el.h / el.refH);
-      for (const stroke of el.strokes) paintStroke(ctx, stroke);
+      for (const stroke of el.strokes) paintClipped(ctx, stroke);
       ctx.restore();
       break;
     case 'shape':
@@ -231,6 +245,7 @@ export function hitElement(el: PaintElement, p: Point, tolerance: number, interi
     const x = (p.x - el.x) / sx;
     const y = (p.y - el.y) / sy;
     return el.strokes.some(function hitsStroke(stroke) {
+      if (stroke.clip && !rectContains(stroke.clip, { x, y }, tolerance)) return false;
       hitCtx.lineWidth = stroke.size + (tolerance * 2) / Math.min(sx, sy);
       return hitCtx.isPointInStroke(strokePath(stroke.points), x, y);
     });

@@ -5,6 +5,7 @@ import { intersectRects, isLine, roundRect, unionRects } from '../lib/geometry';
 import { hitElement, rasterize, rasterizeElements, type LiveErase } from '../lib/render';
 import { patchText } from '../lib/text';
 import { formatShortcut } from '../lib/platform';
+import { canPickLocation, downloadFile, pickPngFile, writeFile } from '../lib/saveFile';
 import type { ImageElement, PaintDoc, PaintElement, Point, Rect, ShapeKind, TextElement, ToolId } from '../types';
 import {
   addElements,
@@ -472,20 +473,40 @@ function roundOut(r: Rect): Rect {
   return { x, y, w: Math.ceil(r.x + r.w) - x, h: Math.ceil(r.y + r.h) - y };
 }
 
-export async function savePng() {
-  finishText();
+function renderPng() {
   const { doc } = getState();
-  const blob = await canvasToBlob(rasterize(doc, { x: 0, y: 0, w: doc.w, h: doc.h }));
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  return canvasToBlob(rasterize(doc, { x: 0, y: 0, w: doc.w, h: doc.h }));
+}
+
+export function defaultFileName() {
   const now = new Date();
-  const stamp = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()]
-    .map((n) => String(n).padStart(2, '0'))
-    .join('-');
-  link.href = url;
-  link.download = `easypaint-${stamp}.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const parts = [now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getHours(), now.getMinutes()];
+  return `easypaint-${parts.map((n) => String(n).padStart(2, '0')).join('-')}`;
+}
+
+/** Always asks where and under what name to save. */
+export async function saveAs() {
+  finishText();
+  if (!canPickLocation()) {
+    // Pages cannot open the system window here, so at least ask for the name.
+    setState({ popover: 'saveAs', menu: null });
+    return;
+  }
+  try {
+    // The window has to open before anything slow, while the click still counts.
+    const handle = await pickPngFile(defaultFileName());
+    if (!handle) return;
+    await writeFile(handle, await renderPng());
+    showToast(`Saved as ${handle.name}`);
+  } catch {
+    showToast('The file could not be saved. Try another folder');
+  }
+}
+
+export async function downloadAs(name: string) {
+  const clean = name.trim().replace(/\.png$/i, '').replace(/[\\/:*?"<>|]/g, '-') || defaultFileName();
+  setState({ popover: null });
+  downloadFile(await renderPng(), `${clean}.png`);
 }
 
 export function makeSignature(canvas: HTMLCanvasElement) {
